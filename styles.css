@@ -252,6 +252,25 @@ img { display: block; max-width: 100%; }
 }
 .project-thumb:hover .thumb-label { color: var(--fg); }
 
+/* ─── "New" tag on recent projects ───────────── */
+/* Add <span class="thumb-new">New!</span> inside a thumbnail's .thumb-img-wrap */
+.thumb-new {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+  padding: 4px 6px 4px 7px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--bg);
+  background: var(--fg);
+  pointer-events: none;
+}
+
 /* ─── Scroll Arrow ───────────────────────────── */
 .scroll-arrow {
   position: absolute;
