@@ -407,6 +407,8 @@ img { display: block; max-width: 100%; }
   cursor: zoom-in;
 }
 .project-figure video { cursor: default; }
+/* Add class="fit" to a panel's img/video to show the whole thing (no crop) */
+.project-figure .fit { object-fit: contain; }
 
 /* ─── Lightbox ───────────────────────────────── */
 .lightbox {

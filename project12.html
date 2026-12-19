@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Project 12">
-  <title>Project 12</title>
+  <meta name="description" content="FPGA TPU: TPU-style neural network accelerator on a ZedBoard">
+  <title>FPGA TPU</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -46,15 +46,22 @@
       ALL WORK
     </a>
 
-    <!-- Hero images — swap src for your R2 image URLs and edit the captions -->
     <div class="project-image-pair">
       <figure class="project-figure">
-        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='900'%3E%3Crect width='100%25' height='100%25' fill='%23131313'/%3E%3Ctext x='50%25' y='50%25' fill='%23444' font-family='monospace' font-size='48' text-anchor='middle' dominant-baseline='middle'%3EIMAGE PLACEHOLDER%3C/text%3E%3C/svg%3E" alt="Image one" loading="lazy">
-        <figcaption>Caption one</figcaption>
+        <img src="https://pub-7d345b05ad914f3cbbdcba01890276c6.r2.dev/kjbkbkjb.drawio.png" alt="Systolic array block diagram" loading="lazy">
+        <figcaption>Systolic array block diagram</figcaption>
       </figure>
       <figure class="project-figure">
-        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='900'%3E%3Crect width='100%25' height='100%25' fill='%23131313'/%3E%3Ctext x='50%25' y='50%25' fill='%23444' font-family='monospace' font-size='48' text-anchor='middle' dominant-baseline='middle'%3EIMAGE PLACEHOLDER%3C/text%3E%3C/svg%3E" alt="Image two" loading="lazy">
-        <figcaption>Caption two</figcaption>
+        <img src="https://pub-7d345b05ad914f3cbbdcba01890276c6.r2.dev/Screenshot%202026-12-19%20023432.png" class="fit" alt="Inference breakdown" loading="lazy">
+        <figcaption>Inference Breakdown</figcaption>
+      </figure>
+      <figure class="project-figure">
+        <img src="https://pub-7d345b05ad914f3cbbdcba01890276c6.r2.dev/Screenshot%20from%202026-12-15%2017-59-08.png" alt="Implementation" loading="lazy">
+        <figcaption>FPGA Implementation</figcaption>
+      </figure>
+      <figure class="project-figure">
+        <img src="https://pub-7d345b05ad914f3cbbdcba01890276c6.r2.dev/tpu_bd_page-0001.jpg" alt="Block design" loading="lazy">
+        <figcaption>Block Design</figcaption>
       </figure>
     </div>
 
@@ -62,22 +69,35 @@
     <div class="project-content">
 
       <div class="project-meta fade-in">
-        <h1 class="project-title">Project 12</h1>
+        <h1 class="project-title">FPGA TPU</h1>
         <span class="project-year">2026</span>
       </div>
 
       <p class="project-description fade-in" style="transition-delay:0.1s">
-        Describe the project here: what it is, what you built, and what you learned.
+        For our CprE 4870 term project, my group designed a TPU-style neural network accelerator on a ZedBoard (Zynq-7000) FPGA, using Google's first-generation TPU as the architectural reference.
+        <br><br>
+        At its core is an 8×8 output-stationary systolic array of INT8 multiply-accumulate units running at 150 MHz (19.2 GOPS peak). Around it are eight hardware requantization lanes, a tile sequencer that runs whole groups of tiles from a single start command, 400 KB of on-chip buffers fed over AXI CDMA, and a window-fetch unit that lets depthwise convolutions run on the same array.
+        <br><br>
+        It runs full INT8 MobileNet V1 inference with every accelerated layer matching TensorFlow Lite bit for bit: 138 ms per image, 78.6% top-1 and 95.3% top-5 accuracy on 1,000 ImageNet images, and 5.68× faster than our earlier Lab 7 accelerator on the course CNN.
       </p>
 
       <div class="project-tags fade-in" style="transition-delay:0.2s">
-        <span class="project-tag">Tag One</span>
-        <span class="project-tag">Tag Two</span>
-        <span class="project-tag">Tag Three</span>
+        <span class="project-tag">FPGA</span>
+        <span class="project-tag">VHDL</span>
+        <span class="project-tag">Systolic Array</span>
+        <span class="project-tag">Edge AI</span>
+        <span class="project-tag">Zynq</span>
+        <span class="project-tag">C++</span>
       </div>
 
       <div class="project-links fade-in" style="transition-delay:0.3s">
-
+        <a href="https://youtu.be/3ZWuKmU3X_U" class="project-link" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="12" cy="12" r="10"/>
+            <polygon points="10 8 16 12 10 16 10 8"/>
+          </svg>
+          ANIMATION
+        </a>
       </div>
 
     </div>
