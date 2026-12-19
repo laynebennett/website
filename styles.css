@@ -409,6 +409,9 @@ img { display: block; max-width: 100%; }
 .project-figure video { cursor: default; }
 /* Add class="fit" to a panel's img/video to show the whole thing (no crop) */
 .project-figure .fit { object-fit: contain; }
+/* Add class="top" to keep the fill-and-crop look but anchor the top edge
+   (only the bottom gets cropped) */
+.project-figure .top { object-position: center top; }
 
 /* ─── Lightbox ───────────────────────────────── */
 .lightbox {

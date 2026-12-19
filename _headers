@@ -5,15 +5,12 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 
-  # Cache HTML pages briefly (they change on deploy)
+  # Always revalidate pages, CSS and JS so updates show up right away
   Cache-Control: public, max-age=0, must-revalidate
 
-/*.css
-  # CSS — immutable on Cloudflare Pages (content-hashed filenames on CI)
-  Cache-Control: public, max-age=31536000, immutable
-
-/*.js
-  Cache-Control: public, max-age=31536000, immutable
+# CSS and JS use the site-wide rule above (revalidate on every visit), so
+# returning visitors pick up changes right away. Unchanged files are still
+# served from the browser cache after a quick check (304 Not Modified).
 
 # Allow video/image streaming from R2
 # (Set CORS on your R2 bucket too — this covers the Pages side)
