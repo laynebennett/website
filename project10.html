@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Project 10">
-  <title>Project 10</title>
+  <meta name="description" content="sdmay27-08">
+  <title>sdmay27-08</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -46,15 +46,25 @@
       ALL WORK
     </a>
 
-    <!-- Hero images — swap src for your R2 image URLs and edit the captions -->
+    <!-- Hero images: swap each src for your R2 image URL -->
     <div class="project-image-pair">
       <figure class="project-figure">
-        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='900'%3E%3Crect width='100%25' height='100%25' fill='%23131313'/%3E%3Ctext x='50%25' y='50%25' fill='%23444' font-family='monospace' font-size='48' text-anchor='middle' dominant-baseline='middle'%3EIMAGE PLACEHOLDER%3C/text%3E%3C/svg%3E" alt="Image one" loading="lazy">
-        <figcaption>Caption one</figcaption>
+        <img src="https://pub-7d345b05ad914f3cbbdcba01890276c6.r2.dev/newimage.jpg" alt="First working prototype: custom daughterboard on the nRF54 development kit" loading="lazy">
+        <figcaption>First working prototype</figcaption>
       </figure>
       <figure class="project-figure">
-        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='900'%3E%3Crect width='100%25' height='100%25' fill='%23131313'/%3E%3Ctext x='50%25' y='50%25' fill='%23444' font-family='monospace' font-size='48' text-anchor='middle' dominant-baseline='middle'%3EIMAGE PLACEHOLDER%3C/text%3E%3C/svg%3E" alt="Image two" loading="lazy">
-        <figcaption>Caption two</figcaption>
+        <img src="https://pub-7d345b05ad914f3cbbdcba01890276c6.r2.dev/IMG_1621.png" loading="lazy">
+        <figcaption>Final PCB mockup</figcaption>
+      </figure>
+      <figure class="project-figure">
+        <!-- Autoplaying video: must stay muted for browsers to autoplay it. -->
+        <video src="https://pub-7d345b05ad914f3cbbdcba01890276c6.r2.dev/Demo.mp4" poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='900'%3E%3Crect width='100%25' height='100%25' fill='%23131313'/%3E%3Ctext x='50%25' y='50%25' fill='%23444' font-family='monospace' font-size='48' text-anchor='middle' dominant-baseline='middle'%3EVIDEO PLACEHOLDER%3C/text%3E%3C/svg%3E" autoplay muted loop playsinline preload="metadata"
+               aria-label="Live EMG and IMU data visualizer during a lift"></video>
+        <figcaption>Live data visualizer during a lift</figcaption>
+      </figure>
+      <figure class="project-figure">
+        <img src="https://pub-7d345b05ad914f3cbbdcba01890276c6.r2.dev/Block.drawio%20(1).png" alt="System block diagram" loading="lazy">
+        <figcaption>System block diagram</figcaption>
       </figure>
     </div>
 
@@ -62,22 +72,46 @@
     <div class="project-content">
 
       <div class="project-meta fade-in">
-        <h1 class="project-title">Project 10</h1>
+        <h1 class="project-title" style="font-size: clamp(32px, 9vw, 84px); white-space: nowrap;">sdmay27-08</h1>
         <span class="project-year">2026</span>
       </div>
 
       <p class="project-description fade-in" style="transition-delay:0.1s">
-        Describe the project here: what it is, what you built, and what you learned.
+        Wearable Weightlifting Analyzer: my senior design team's armband that tells lifters how fatigued they are and how many reps they have left in reserve.
+        <br><br>
+        EMG sensors on the bicep and tricep measure muscle activity while an IMU tracks each rep. A neural network running on the NPU of Nordic's new nRF54LM20B SoC turns those signals into a fatigue score, and the results stream over BLE to an Android app so lifters can adjust weight or reps for their next set.
+        <br><br>
+        Our first working prototype, a custom daughterboard with the EMG analog front end and IMU mounted on Nordic's development kit, is done, along with our data collection plan. Next up: a labeled dataset from 15+ lifters, the fatigue model running on the NPU, the wearable board and case, and the Android app.
       </p>
 
+      <!-- Previous longer description, kept for reference:
+SoC's (System on Chips) are becoming more powerful by integrating silicon specifically for edge AI. These are called NPU's (Neural Processing Units).
+
+Our team's project is to create an EMG wearable centered around Nordic's new BLE SoC, the NRF54LM20B. This SoC offers the first onboard NPU for a Nordic SoC.
+
+In addition to the SoC and EMG sensors, we will also be using an IMU (Inertial Measurement Unit) to track the orientation of the arm during lift exercises. All of these components will be integrated into a single battery-powered armband.
+
+The goal of this project is to use the NPU to aid in detecting different lift techniques and muscle activity. We will leverage a neural network to find patterns that emerge in these EMG signals during lift exercises. The armband's observations will be sent to a mobile application via BLE for visualization and user interaction.
+      -->
+
       <div class="project-tags fade-in" style="transition-delay:0.2s">
-        <span class="project-tag">Tag One</span>
-        <span class="project-tag">Tag Two</span>
-        <span class="project-tag">Tag Three</span>
+        <span class="project-tag">Embedded Systems</span>
+        <span class="project-tag">EMG</span>
+        <span class="project-tag">Edge AI</span>
+        <span class="project-tag">Zephyr RTOS</span>
+        <span class="project-tag">BLE</span>
+        <span class="project-tag">PCB Design</span>
       </div>
 
       <div class="project-links fade-in" style="transition-delay:0.3s">
-
+        <a href="https://sdmay27-08.sd.ece.iastate.edu" class="project-link" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/>
+            <polyline points="15 3 21 3 21 9"/>
+            <line x1="10" y1="14" x2="21" y2="3"/>
+          </svg>
+          TEAM SITE
+        </a>
       </div>
 
     </div>

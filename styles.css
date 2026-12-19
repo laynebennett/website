@@ -397,7 +397,8 @@ img { display: block; max-width: 100%; }
   flex-direction: column;
 }
 
-.project-figure img {
+.project-figure img,
+.project-figure video {
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
@@ -405,6 +406,7 @@ img { display: block; max-width: 100%; }
   background: #111;
   cursor: zoom-in;
 }
+.project-figure video { cursor: default; }
 
 /* ─── Lightbox ───────────────────────────────── */
 .lightbox {
