@@ -5,7 +5,16 @@
    ============================================ */
 
 /* ─── Global State ──────────────────────────── */
-const S = { tick: 0 };
+/* All motion runs on real elapsed time, not frame count, so it moves at the
+   same speed on 30, 60 or 144 fps screens. Speeds are tuned to what they
+   were at 60 fps. FRAME_MS converts elapsed milliseconds to "60 fps frames". */
+const FRAME_MS = 1000 / 60;
+const T0 = performance.now();
+
+/* Float animation clock: same value the old per-frame tick gave at 60 fps */
+function floatTime() {
+  return ((performance.now() - T0) / FRAME_MS) * 0.00042;
+}
 
 /* Layout editor: open index.html?edit to drag thumbnails into place.
    Float, throw physics and parallax are switched off while editing.
@@ -182,7 +191,7 @@ function positionThumbs(thumbs, reveal = false) {
 const AMP = 10;
 
 function floatOffset(thumb) {
-  const t     = S.tick * 0.00042;
+  const t     = floatTime();
   const phase = parseFloat(thumb.dataset.phase) || 0;
   const spd   = parseFloat(thumb.dataset.spd)   || 1;
   return {
@@ -193,9 +202,8 @@ function floatOffset(thumb) {
 
 function animateFloat(thumbs) {
   (function loop() {
-    S.tick++;
     if (window.innerWidth > 768) {
-      const t = S.tick * 0.00042;
+      const t = floatTime();
       thumbs.forEach(thumb => {
         if (thumb.matches(':hover') || thumb.dataset.dragging || thumb.dataset.sliding) return;
         const bx    = parseFloat(thumb.dataset.bx)    || 0;
@@ -272,11 +280,13 @@ function initDraggable() {
         const startBX = (parseFloat(thumb.dataset.bx) || 0) + fxNow;
         const startBY = (parseFloat(thumb.dataset.by) || 0) + fyNow;
         thumb.dataset.sliding = '1';
+        const RETURN_MS = 1000 * FRAME_MS; // ≈16.7 s, same as before at 60 fps
+        const returnStart = performance.now();
         let progress = 0;
         (function step() {
           const ox = parseFloat(thumb.dataset.origbx) || 0;
           const oy = parseFloat(thumb.dataset.origby) || 0;
-          progress = Math.min(progress + 0.001, 1);
+          progress = Math.min((performance.now() - returnStart) / RETURN_MS, 1);
           // cubic ease-in-out
           const t = progress < 0.5
             ? 4 * progress * progress * progress
@@ -317,17 +327,23 @@ function initDraggable() {
       // so dataset.bx IS the visual position — don't subtract fx or the first frame jumps.
       stopSlide(false);
       thumb.dataset.sliding = '1';
+      let last = performance.now();
 
       (function step() {
-        vx *= FRICTION;
-        vy *= FRICTION;
+        // dt = elapsed time in 60 fps frames (capped so a stalled tab doesn't teleport)
+        const now = performance.now();
+        const dt = Math.min((now - last) / FRAME_MS, 4);
+        last = now;
+        const fr = Math.pow(FRICTION, dt);
+        vx *= fr;
+        vy *= fr;
 
         if (Math.abs(vx) < 0.15 && Math.abs(vy) < 0.15) { stopSlide(); startReturn(); return; }
 
         let bx = parseFloat(thumb.dataset.bx) || 0;
         let by = parseFloat(thumb.dataset.by) || 0;
-        bx += vx;
-        by += vy;
+        bx += vx * dt;
+        by += vy * dt;
 
         const w = walls();
         if (bx < w.l) { bx = w.l; vx =  Math.abs(vx) * BOUNCE; }
@@ -553,10 +569,14 @@ document.addEventListener('DOMContentLoaded', () => {
     let targetY = window.scrollY * 0.5;
     let currentY = targetY;
     let parallaxFrame = null;
+    let parallaxLast = 0;
 
-    function updateParallax() {
-      // Smoothly approach the target position
-      currentY += (targetY - currentY) * 0.5;
+    function updateParallax(now) {
+      // Smoothly approach the target: closes half the gap per 60 fps frame,
+      // scaled by elapsed time so the easing is the same at any frame rate
+      const dt = parallaxLast ? Math.min((now - parallaxLast) / FRAME_MS, 4) : 1;
+      parallaxLast = now;
+      currentY += (targetY - currentY) * (1 - Math.pow(0.5, dt));
 
       if (Math.abs(targetY - currentY) < 0.1) {
         currentY = targetY;
@@ -569,6 +589,7 @@ document.addEventListener('DOMContentLoaded', () => {
         parallaxFrame = requestAnimationFrame(updateParallax);
       } else {
         parallaxFrame = null;
+        parallaxLast = 0;
       }
     }
 
