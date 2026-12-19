@@ -169,6 +169,24 @@ img { display: block; max-width: 100%; }
   pointer-events: none;
 }
 
+/* ─── Parallax ───────────────────────────────── */
+/* Thumbnails scroll at half speed. The animation is driven by the page's
+   scroll position (not time), so it tracks touchpad/wheel scrolling exactly.
+   Mapping: 0 → 10000px of scroll moves the wrapper 0 → 5000px (factor 0.5,
+   matches PARALLAX in script.js). Browsers without support use the JS fallback. */
+@supports (animation-timeline: scroll()) {
+  .thumbs-wrapper {
+    animation: thumbs-parallax linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0px 10000px;
+  }
+  body.le-editing .thumbs-wrapper { animation: none; }
+}
+@keyframes thumbs-parallax {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(0, 5000px, 0); }
+}
+
 /* ─── Project Thumbnails ─────────────────────── */
 .project-thumb {
   position: absolute;

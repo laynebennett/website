@@ -9,6 +9,9 @@
    same speed on 30, 60 or 144 fps screens. Speeds are tuned to what they
    were at 60 fps. FRAME_MS converts elapsed milliseconds to "60 fps frames". */
 const FRAME_MS = 1000 / 60;
+
+/* Parallax strength: thumbnails lag the scroll by this fraction (keep in sync with styles.css) */
+const PARALLAX = 0.5;
 const T0 = performance.now();
 
 /* Float animation clock: same value the old per-frame tick gave at 60 fps */
@@ -562,44 +565,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 
-  // Parallax: eased, smooth thumbnail scrolling
+  // Parallax: thumbnails move at half the scroll speed.
+  // Modern browsers run it in CSS (see "Parallax" in styles.css), which is
+  // tied directly to the scroll position: no lag and no jitter. This JS is
+  // only a fallback for browsers without CSS scroll-driven animations.
   const thumbsWrapper = document.querySelector('.thumbs-wrapper');
+  const cssParallax = window.CSS && CSS.supports('animation-timeline: scroll()');
 
-  if (thumbsWrapper && !EDIT_MODE) {
-    let targetY = window.scrollY * 0.5;
-    let currentY = targetY;
+  if (thumbsWrapper && !EDIT_MODE && !cssParallax) {
     let parallaxFrame = null;
-    let parallaxLast = 0;
 
-    function updateParallax(now) {
-      // Smoothly approach the target: closes half the gap per 60 fps frame,
-      // scaled by elapsed time so the easing is the same at any frame rate
-      const dt = parallaxLast ? Math.min((now - parallaxLast) / FRAME_MS, 4) : 1;
-      parallaxLast = now;
-      currentY += (targetY - currentY) * (1 - Math.pow(0.5, dt));
-
-      if (Math.abs(targetY - currentY) < 0.1) {
-        currentY = targetY;
-      }
-
-      thumbsWrapper.style.transform =
-        `translate3d(0, ${currentY}px, 0)`;
-
-      if (currentY !== targetY) {
-        parallaxFrame = requestAnimationFrame(updateParallax);
-      } else {
-        parallaxFrame = null;
-        parallaxLast = 0;
-      }
+    function updateParallax() {
+      parallaxFrame = null;
+      thumbsWrapper.style.transform = `translate3d(0, ${window.scrollY * PARALLAX}px, 0)`;
     }
 
     window.addEventListener('scroll', () => {
-      targetY = window.scrollY * 0.5;
-
-      if (parallaxFrame === null) {
-        parallaxFrame = requestAnimationFrame(updateParallax);
-      }
+      if (parallaxFrame === null) parallaxFrame = requestAnimationFrame(updateParallax);
     }, { passive: true });
+    updateParallax();
   }
 
 
