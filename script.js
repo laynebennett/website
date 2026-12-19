@@ -7,6 +7,10 @@
 /* ─── Global State ──────────────────────────── */
 const S = { tick: 0 };
 
+/* Layout editor: open index.html?edit to drag thumbnails into place.
+   Float, throw physics and parallax are switched off while editing. */
+const EDIT_MODE = new URLSearchParams(location.search).has('edit');
+
 /* ────────────────────────────────────────────── */
 /*  COLLAGE LAYOUT & FLOAT ANIMATION              */
 /* ────────────────────────────────────────────── */
@@ -56,7 +60,7 @@ async function initCollage() {
   // Start the staggered fade-in.
   positionThumbs(thumbs, true);
 
-  if (!floatRunning) {
+  if (!floatRunning && !EDIT_MODE) {
     floatRunning = true;
     animateFloat(thumbs);
   }
@@ -106,8 +110,32 @@ async function waitForThumbnailImages(thumbs) {
   }));
 }
 
+/*
+ * Fade-in order: thumbnails appear in a sweep around the screen center,
+ * based on where each one sits (not its order in the HTML), so the sweep
+ * stays correct after thumbnails are added or moved.
+ * REVEAL_CLOCKWISE: true = clockwise, false = counterclockwise.
+ * REVEAL_START_DEG: where the sweep starts (90 = straight down,
+ * 180 = left, 270 = up, 0 = right).
+ */
+const REVEAL_CLOCKWISE = true;
+const REVEAL_START_DEG = 90;
+
+function revealOrder(thumbs) {
+  const start = (REVEAL_START_DEG * Math.PI) / 180;
+  const sweep = t => {
+    // Screen y points down, so increasing atan2 angle is clockwise on screen.
+    const a = Math.atan2(parseFloat(t.dataset.by) || 0, parseFloat(t.dataset.bx) || 0);
+    let d = (REVEAL_CLOCKWISE ? a - start : start - a) % (2 * Math.PI);
+    return d < 0 ? d + 2 * Math.PI : d;
+  };
+  const sorted = [...thumbs].sort((p, q) => sweep(p) - sweep(q));
+  return new Map(sorted.map((t, rank) => [t, rank]));
+}
+
 function positionThumbs(thumbs, reveal = false) {
   const refSize = Math.min(window.innerWidth, window.innerHeight);
+  const order = reveal ? revealOrder(thumbs) : null;
 
   thumbs.forEach((thumb, i) => {
     let bx = parseFloat(thumb.dataset.bx);
@@ -136,9 +164,10 @@ function positionThumbs(thumbs, reveal = false) {
       `translate(calc(-50% + ${bx}px), calc(-50% + ${by}px)) rotate(${rot}deg)`;
 
     if (reveal) {
+      const rank = order.get(thumb);
       thumb.style.opacity = '0';
       thumb.style.transition =
-        `opacity 0.9s cubic-bezier(0.23,1,0.32,1) ${160 + i * 100}ms`;
+        `opacity 0.9s cubic-bezier(0.23,1,0.32,1) ${160 + rank * 100}ms`;
 
       requestAnimationFrame(() => {
         thumb.style.opacity = '1';
@@ -199,7 +228,7 @@ function animateFloat(thumbs) {
 /*  DRAGGABLE THUMBNAILS + ICE PHYSICS            */
 /* ────────────────────────────────────────────── */
 function initDraggable() {
-  if (window.innerWidth <= 768) return;
+  if (window.innerWidth <= 768 || EDIT_MODE) return;
 
   const FRICTION   = 0.97;
   const BOUNCE     = 0.72;
@@ -499,6 +528,12 @@ document.addEventListener('DOMContentLoaded', () => {
   initVideoPlayer();
   initLightbox();
 
+  if (EDIT_MODE && document.querySelector('.project-thumb')) {
+    const ed = document.createElement('script');
+    ed.src = 'layout-editor.js?v=' + Date.now();
+    document.body.appendChild(ed);
+  }
+
   const arrow  = document.querySelector('.scroll-arrow');
   const footer = document.querySelector('.footer');
   if (arrow && footer) {
@@ -512,7 +547,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Parallax: eased, smooth thumbnail scrolling
   const thumbsWrapper = document.querySelector('.thumbs-wrapper');
 
-  if (thumbsWrapper) {
+  if (thumbsWrapper && !EDIT_MODE) {
     let targetY = window.scrollY * 0.5;
     let currentY = targetY;
     let parallaxFrame = null;
