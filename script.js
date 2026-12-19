@@ -8,8 +8,10 @@
 const S = { tick: 0 };
 
 /* Layout editor: open index.html?edit to drag thumbnails into place.
-   Float, throw physics and parallax are switched off while editing. */
-const EDIT_MODE = new URLSearchParams(location.search).has('edit');
+   Float, throw physics and parallax are switched off while editing.
+   Only works on a local dev server; on the live site ?edit is ignored. */
+const IS_LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+const EDIT_MODE = IS_LOCAL && new URLSearchParams(location.search).has('edit');
 
 /* ────────────────────────────────────────────── */
 /*  COLLAGE LAYOUT & FLOAT ANIMATION              */
