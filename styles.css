@@ -227,12 +227,15 @@ img { display: block; max-width: 100%; }
   z-index: 1;
 }
 
-.project-thumb:hover .thumb-img-wrap {
-  transform: scale(1.09);
-  border-color: rgba(240, 237, 232, 0.18);
-}
-.project-thumb:hover .thumb-img-wrap::before {
-  transform: translateX(100%);
+@media (hover: hover) {
+  .project-thumb:hover .thumb-img-wrap {
+    transform: scale(1.09);
+    border-color: rgba(240, 237, 232, 0.18);
+  }
+  .project-thumb:hover .thumb-img-wrap::before {
+    transform: translateX(100%);
+  }
+  .project-thumb:hover .thumb-label { color: var(--fg); }
 }
 
 .thumb-img-wrap img {
@@ -250,7 +253,6 @@ img { display: block; max-width: 100%; }
   transition: color 0.3s var(--ease);
   white-space: nowrap;
 }
-.project-thumb:hover .thumb-label { color: var(--fg); }
 
 /* ─── "New" tag on recent projects ───────────── */
 /* Add <span class="thumb-new">New!</span> inside a thumbnail's .thumb-img-wrap */
@@ -686,10 +688,9 @@ img { display: block; max-width: 100%; }
   transform: translateY(0);
 }
 
-/* ─── Responsive — Mobile ────────────────────── */
-@media (max-width: 768px) {
-
-  .header { padding: 0 20px; }
+/* ─── Grid mode: short screens (landscape phones) ─────────────
+   Plain 2-column grid, no floating. Keep in sync with GRID_MQ in script.js. */
+@media (max-height: 499px) {
 
   .collage-container {
     height: auto;
@@ -757,6 +758,62 @@ img { display: block; max-width: 100%; }
     height: auto;
     aspect-ratio: 1 / 1;
   }
+}
+
+/* ─── Phone mode: floating thumbnails on narrow screens ────────
+   Same drift / drag / throw as desktop, with smaller thumbnails.
+   Positions come from data-mbx / data-mby (see script.js). */
+@media (max-width: 768px) and (min-height: 500px) {
+
+  /* Full-screen landing area; svh = the height with the address bar showing,
+     so the layout doesn't jump when the bar hides */
+  .collage-container {
+    height: 100vh;
+    height: 100svh;
+  }
+
+  .portrait-img {
+    height: 38vh;
+    height: 38svh;
+    max-width: 80vw;
+  }
+
+  .project-thumb {
+    gap: calc(6px * var(--thumb-scale, 1));
+    touch-action: none;           /* a swipe on a thumbnail drags it, not the page */
+    -webkit-touch-callout: none;  /* no long-press image menu on iOS */
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* --thumb-scale is set by script.js: below 1 on phones shorter than 844px */
+  .thumb-img-wrap {
+    width: calc(76px * var(--thumb-scale, 1));
+    height: calc(76px * var(--thumb-scale, 1));
+  }
+
+  .thumb-label {
+    font-size: calc(9px * var(--thumb-scale, 1));
+    letter-spacing: 0.16em;
+    line-height: 1.35;
+    white-space: normal;
+    text-align: center;
+    max-width: calc(112px * var(--thumb-scale, 1));
+  }
+
+  .thumb-new {
+    font-size: 7px;
+    letter-spacing: 0.14em;
+    padding: 3px 4px 3px 5px;
+  }
+
+  .scroll-arrow { bottom: 16px; }
+}
+
+/* ─── Responsive — Mobile ────────────────────── */
+@media (max-width: 768px) {
+
+  .header { padding: 0 20px; }
 
   .footer-inner {
     grid-template-columns: 1fr;

@@ -30,22 +30,62 @@ const EDIT_MODE = IS_LOCAL && new URLSearchParams(location.search).has('edit');
 /* ────────────────────────────────────────────── */
 
 /*
- * [angleDeg, radiusFactor, baseRotDeg, sizeFactor]
- * All positions verified to clear the portrait's
- * horizontal footprint in the lower half of screen.
+ * Layout modes (keep these media queries in sync with styles.css):
+ *   desktop  wider than 768px: positions from data-bx / data-by (px from center)
+ *   phone    768px wide or less: positions from data-mbx / data-mby, designed
+ *            on a 390×844 phone and scaled to the actual screen
+ *   grid     shorter than 500px (landscape phones): plain CSS grid, no motion
  */
-const LAYOUT = [
-  [ -160, 0.40,  0,  1.0 ],   // far left, mid-height
-  [ -118, 0.40,   0,  1.0  ],   // upper-left
-  [  -75, 0.30,  0,  1.0 ],   // top-left
-  [  -32, 0.40,   0,  1.0 ],   // top
-  [   40, 0.40,  0,  1.0  ],   // top-right
-  [   0, 0.3,   0,  1.0 ],   // far right (clears portrait)
-  [  162, 0.40,  0,  1.0  ],   // far left (clears portrait)
-  [ -172, 0.2,   0,  1.0 ],   // far left, lower
-  [ -172, 0.2,   0,  1.0 ],   // far left, lower
-];
+const GRID_MQ  = window.matchMedia('(max-height: 499px)');
+const PHONE_MQ = window.matchMedia('(max-width: 768px)');
+const PHONE_REF = { w: 390, h: 844 };   // screen the phone layout is designed on
+const HEADER_H  = 58;
 
+function layoutMode() {
+  return GRID_MQ.matches ? 'grid' : PHONE_MQ.matches ? 'phone' : 'desktop';
+}
+
+/* Size of the floating area (the full-screen landing section) */
+function stageSize() {
+  const w = document.querySelector('.thumbs-wrapper');
+  return { w: w.clientWidth, h: w.clientHeight };
+}
+
+/* Phone layout coordinates are stored for PHONE_REF and scaled to fit the
+   real screen. Vertical scaling happens around the middle of the area below
+   the header, so the layout keeps clear of the header on any phone height. */
+function phoneScale() {
+  const s = stageSize();
+  return { sx: s.w / PHONE_REF.w, sy: (s.h - HEADER_H) / (PHONE_REF.h - HEADER_H) };
+}
+function toScreen(mode, x, y) {
+  if (mode !== 'phone') return { x, y };
+  const { sx, sy } = phoneScale();
+  return { x: x * sx, y: HEADER_H / 2 + (y - HEADER_H / 2) * sy };
+}
+function toRef(mode, x, y) {
+  if (mode !== 'phone') return { x, y };
+  const { sx, sy } = phoneScale();
+  return { x: x / sx, y: HEADER_H / 2 + (y - HEADER_H / 2) / sy };
+}
+
+/* Home positions, read once from the HTML before anything moves */
+function captureHomes(thumbs) {
+  thumbs.forEach(t => {
+    const dx = parseFloat(t.dataset.bx) || 0, dy = parseFloat(t.dataset.by) || 0;
+    const mx = parseFloat(t.dataset.mbx), my = parseFloat(t.dataset.mby);
+    t._home = {
+      desktop: { x: dx, y: dy },
+      // No phone position yet: fall back to a shrunken desktop position
+      phone: isNaN(mx) || isNaN(my) ? { x: dx * 0.3, y: dy * 0.6 } : { x: mx, y: my },
+    };
+  });
+}
+
+/* Shared with layout-editor.js */
+window.ThumbLayout = { layoutMode, toScreen, toRef, PHONE_REF };
+
+const S = { mode: layoutMode(), stage: null };
 let floatRunning = false;
 
 
@@ -53,6 +93,7 @@ async function initCollage() {
   const thumbs = document.querySelectorAll('.project-thumb');
   if (!thumbs.length) return;
 
+  captureHomes(thumbs);
   thumbs.forEach(thumb => {
     if (!thumb.dataset.phase) {
       thumb.dataset.phase = (Math.random() * Math.PI * 2).toFixed(4);
@@ -63,43 +104,24 @@ async function initCollage() {
     thumb.style.opacity = '0';
   });
 
-  if (window.innerWidth <= 768) return;
+  S.mode = layoutMode();
+  S.stage = stageSize();
 
-  // Position thumbnails without starting their reveal.
-  positionThumbs(thumbs);
+  if (S.mode !== 'grid') {
+    // Position thumbnails without starting their reveal.
+    positionThumbs(thumbs);
 
-  // Wait until all thumbnail images are ready.
-  await waitForThumbnailImages(thumbs);
+    // Wait until all thumbnail images are ready.
+    await waitForThumbnailImages(thumbs);
 
-  // Start the staggered fade-in.
-  positionThumbs(thumbs, true);
+    // Start the staggered fade-in.
+    positionThumbs(thumbs, true);
+  }
 
   if (!floatRunning && !EDIT_MODE) {
     floatRunning = true;
     animateFloat(thumbs);
   }
-}
-
-
-async function waitForThumbnailImages(thumbs) {
-  const images = [...thumbs].flatMap(thumb =>
-    [...thumb.querySelectorAll('img')]
-  );
-
-  await Promise.all(images.map(async img => {
-    // Wait for the image to finish loading.
-    if (!img.complete) {
-      await new Promise(resolve => {
-        img.addEventListener('load', resolve, { once: true });
-        img.addEventListener('error', resolve, { once: true });
-      });
-    }
-
-    // Wait for decoding where supported.
-    if (img.naturalWidth > 0 && img.decode) {
-      await img.decode().catch(() => {});
-    }
-  }));
 }
 
 
@@ -147,28 +169,28 @@ function revealOrder(thumbs) {
   return new Map(sorted.map((t, rank) => [t, rank]));
 }
 
+/* Put every thumbnail at its home position for the current layout */
 function positionThumbs(thumbs, reveal = false) {
-  const refSize = Math.min(window.innerWidth, window.innerHeight);
-  const order = reveal ? revealOrder(thumbs) : null;
+  const mode = layoutMode();
+  if (mode === 'grid') return;
 
-  thumbs.forEach((thumb, i) => {
-    let bx = parseFloat(thumb.dataset.bx);
-    let by = parseFloat(thumb.dataset.by);
-    let rot = parseFloat(thumb.dataset.brot) || 0;
+  // Phones shorter than the 844px design squeeze the rows together, so shrink
+  // the thumbnails to match. Normal phones (down to ~765px tall) shrink in step
+  // with the squeeze; shorter ones (iPhone SE) shrink faster, down to 70%.
+  let shrink = 1;
+  if (mode === 'phone') {
+    const sy = Math.min(1, phoneScale().sy);
+    shrink = sy >= 0.9 ? sy : Math.max(0.7, 3 * sy - 1.8);
+  }
+  document.documentElement.style.setProperty('--thumb-scale', shrink);
 
-    if (isNaN(bx) || isNaN(by)) {
-      const [angle, rFactor, baseRot] = LAYOUT[i] || [i * 45, 0.36, 0];
-      const rad = (angle * Math.PI) / 180;
-      const radius = refSize * rFactor;
-      bx = Math.cos(rad) * radius;
-      by = Math.sin(rad) * radius;
-      rot = baseRot;
+  thumbs.forEach(thumb => {
+    const h = thumb._home[mode];
+    const { x: bx, y: by } = toScreen(mode, h.x, h.y);
+    const rot = parseFloat(thumb.dataset.brot) || 0;
 
-      thumb.dataset.bx = bx;
-      thumb.dataset.by = by;
-      thumb.dataset.brot = rot;
-    }
-
+    thumb.dataset.bx = bx;
+    thumb.dataset.by = by;
     thumb.dataset.origbx = bx;
     thumb.dataset.origby = by;
 
@@ -176,18 +198,17 @@ function positionThumbs(thumbs, reveal = false) {
     thumb.style.top = '50%';
     thumb.style.transform =
       `translate(calc(-50% + ${bx}px), calc(-50% + ${by}px)) rotate(${rot}deg)`;
+  });
 
-    if (reveal) {
-      const rank = order.get(thumb);
+  if (reveal) {
+    const order = revealOrder(thumbs);
+    thumbs.forEach(thumb => {
       thumb.style.opacity = '0';
       thumb.style.transition =
-        `opacity 0.9s cubic-bezier(0.23,1,0.32,1) ${160 + rank * 100}ms`;
-
-      requestAnimationFrame(() => {
-        thumb.style.opacity = '1';
-      });
-    }
-  });
+        `opacity 0.9s cubic-bezier(0.23,1,0.32,1) ${160 + order.get(thumb) * 100}ms`;
+      requestAnimationFrame(() => { thumb.style.opacity = '1'; });
+    });
+  }
 }
 
 
@@ -205,10 +226,12 @@ function floatOffset(thumb) {
 
 function animateFloat(thumbs) {
   (function loop() {
-    if (window.innerWidth > 768) {
+    if (S.mode !== 'grid') {
       const t = floatTime();
       thumbs.forEach(thumb => {
-        if (thumb.matches(':hover') || thumb.dataset.dragging || thumb.dataset.sliding) return;
+        // data-hover is set for mouse hover only, so a tap on a phone
+        // doesn't leave a thumbnail frozen in a "hovered" state
+        if (thumb.dataset.hover || thumb.dataset.dragging || thumb.dataset.sliding) return;
         const bx    = parseFloat(thumb.dataset.bx)    || 0;
         const by    = parseFloat(thumb.dataset.by)    || 0;
         const brot  = parseFloat(thumb.dataset.brot)  || 0;
@@ -225,43 +248,61 @@ function animateFloat(thumbs) {
   })();
 }
 
-/* Re-position on resize (debounced) */
+/* Re-position on resize (debounced). Only when the floating area really
+   changed size: a phone's address bar showing or hiding fires resize events
+   without changing it, and shouldn't snap thrown thumbnails home. */
 (function () {
   let t;
   window.addEventListener('resize', () => {
     clearTimeout(t);
     t = setTimeout(() => {
-      if (window.innerWidth > 768)
-        positionThumbs(document.querySelectorAll('.project-thumb'));
+      const thumbs = document.querySelectorAll('.project-thumb');
+      if (!thumbs.length || !thumbs[0]._home) return;
+      const mode = layoutMode();
+      const stage = stageSize();
+      const changed = mode !== S.mode || stage.w !== S.stage.w || stage.h !== S.stage.h;
+      if (!changed) return;
+
+      // The editor works in screen pixels; reload so it starts clean
+      if (EDIT_MODE) { location.reload(); return; }
+
+      const fromGrid = S.mode === 'grid';
+      S.mode = mode;
+      S.stage = stage;
+      positionThumbs(thumbs, fromGrid);
     }, 200);
   });
 })();
 
 /* ────────────────────────────────────────────── */
 /*  DRAGGABLE THUMBNAILS + ICE PHYSICS            */
+/*  Pointer events: works with mouse and touch.   */
 /* ────────────────────────────────────────────── */
 function initDraggable() {
-  if (window.innerWidth <= 768 || EDIT_MODE) return;
+  if (EDIT_MODE) return;
 
   const FRICTION   = 0.97;
   const BOUNCE     = 0.72;
   const MAX_V      = 45;
-  const THUMB_HALF = 78;
-  const HEADER_H   = 58;
 
   document.querySelectorAll('.project-thumb').forEach(thumb => {
     let dragging = false;
+    let pointerId = null;
+    let slop = 4;                 // movement below this counts as a tap/click
     let startMX, startMY, startBX, startBY;
     let vx = 0, vy = 0;
     let slideRaf = null;
     const trail = [];
 
+    // Keep the whole thumbnail (image and label) inside the floating area
     function walls() {
+      const s = stageSize();
+      const hw = thumb.offsetWidth / 2, hh = thumb.offsetHeight / 2;
       return {
-        l: -(window.innerWidth  / 2 - THUMB_HALF),
-        r:   window.innerWidth  / 2 - THUMB_HALF,
-        t: -(window.innerHeight / 2 - THUMB_HALF - HEADER_H),
-        b:   window.innerHeight / 2 - THUMB_HALF,
+        l: -(s.w / 2 - hw),
+        r:   s.w / 2 - hw,
+        t: -(s.h / 2 - hh - HEADER_H),
+        b:   s.h / 2 - hh,
       };
     }
 
@@ -363,9 +404,17 @@ function initDraggable() {
       })();
     }
 
-    thumb.addEventListener('mousedown', e => {
-      if (e.button !== 0) return;
+    // Mouse hover pauses the drift (touch has no hover)
+    thumb.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') thumb.dataset.hover = '1'; });
+    thumb.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') delete thumb.dataset.hover; });
+
+    thumb.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || dragging || S.mode === 'grid') return;
       e.preventDefault();
+      // Capture keeps the drag on this thumbnail even if the finger outruns it
+      try { thumb.setPointerCapture(e.pointerId); } catch (_) { /* window listeners cover it */ }
+      pointerId = e.pointerId;
+      slop = e.pointerType === 'mouse' ? 4 : 8;
       stopSlide();
       stopReturn();
       dragging = true;
@@ -385,8 +434,8 @@ function initDraggable() {
       document.body.style.userSelect = 'none';
     });
 
-    window.addEventListener('mousemove', e => {
-      if (!dragging) return;
+    window.addEventListener('pointermove', e => {
+      if (!dragging || e.pointerId !== pointerId) return;
       const dx = e.clientX - startMX;
       const dy = e.clientY - startMY;
       thumb.dataset.bx = startBX + dx;
@@ -397,18 +446,18 @@ function initDraggable() {
       if (trail.length > 10) trail.shift();
     });
 
-    window.addEventListener('mouseup', e => {
-      if (!dragging) return;
+    function endDrag(e) {
+      if (!dragging || e.pointerId !== pointerId) return;
       dragging = false;
+      pointerId = null;
       thumb.style.zIndex = '';
       document.body.style.userSelect = '';
 
-      const moved = Math.abs(e.clientX - startMX) > 4 || Math.abs(e.clientY - startMY) > 4;
-      if (!moved) {
-        startReturn();
-      }
+      const moved = e.type !== 'pointercancel' &&
+        (Math.abs(e.clientX - startMX) > slop || Math.abs(e.clientY - startMY) > slop);
 
       if (moved) {
+        // A drag shouldn't also open the project
         thumb.addEventListener('click',
           ev => { ev.stopImmediatePropagation(); ev.preventDefault(); },
           { capture: true, once: true });
@@ -424,11 +473,12 @@ function initDraggable() {
           if (speed > MAX_V) { vx = vx / speed * MAX_V; vy = vy / speed * MAX_V; }
           if (speed > 0.5) { delete thumb.dataset.dragging; startSlide(); return; }
         }
-        startReturn();
       }
-
+      startReturn();
       delete thumb.dataset.dragging;
-    });
+    }
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
   });
 }
 
