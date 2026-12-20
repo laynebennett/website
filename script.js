@@ -14,6 +14,22 @@ const FRAME_MS = 1000 / 60;
 const PARALLAX = 0.5;
 const T0 = performance.now();
 
+/* Phone height lock: measure the screen height once and size the landing area
+   from it (--app-h in styles.css), so the address bar sliding away while
+   scrolling never resizes the layout. Re-measured only when the width
+   changes (rotating the phone), which the address bar never does. */
+const APP_H = (function () {
+  let width = window.innerWidth;
+  const set = () => document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px');
+  set();
+  window.addEventListener('resize', () => {
+    if (window.innerWidth === width) return;
+    width = window.innerWidth;
+    set();
+  });
+  return { refresh: set };
+})();
+
 /* Float animation clock: same value the old per-frame tick gave at 60 fps */
 function floatTime() {
   return ((performance.now() - T0) / FRAME_MS) * 0.00042;

@@ -765,16 +765,29 @@ img { display: block; max-width: 100%; }
    Positions come from data-mbx / data-mby (see script.js). */
 @media (max-width: 768px) and (min-height: 500px) {
 
-  /* Full-screen landing area; svh = the height with the address bar showing,
-     so the layout doesn't jump when the bar hides */
+  /* Height lock: --app-h is the screen height measured once at page load
+     (script.js), so the address bar hiding/showing never resizes anything.
+     The landing area is at least as tall as the screen with the bar hidden,
+     so the next section doesn't creep up; thumbnails, portrait and arrow are
+     placed within the top --app-h, the part that's visible on load. */
   .collage-container {
     height: 100vh;
-    height: 100svh;
+    height: max(var(--app-h, 100svh), 100lvh);
+  }
+
+  .thumbs-wrapper {
+    bottom: auto;
+    height: var(--app-h, 100svh);
+  }
+
+  .portrait-wrapper {
+    bottom: auto;
+    top: var(--app-h, 100svh);
+    transform: translate(-50%, -100%);
   }
 
   .portrait-img {
-    height: 38vh;
-    height: 38svh;
+    height: calc(var(--app-h, 100svh) * 0.38);
     max-width: 80vw;
   }
 
@@ -806,7 +819,10 @@ img { display: block; max-width: 100%; }
     padding: 3px 4px 3px 5px;
   }
 
-  .scroll-arrow { bottom: 16px; }
+  .scroll-arrow {
+    bottom: auto;
+    top: calc(var(--app-h, 100svh) - 56px - 16px);
+  }
 }
 
 /* ─── Responsive — Mobile ────────────────────── */
