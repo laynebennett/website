@@ -766,13 +766,12 @@ img { display: block; max-width: 100%; }
 @media (max-width: 768px) and (min-height: 500px) {
 
   /* Height lock: --app-h is the screen height measured once at page load
-     (script.js), so the address bar hiding/showing never resizes anything.
-     The landing area is at least as tall as the screen with the bar hidden,
-     so the next section doesn't creep up; thumbnails, portrait and arrow are
-     placed within the top --app-h, the part that's visible on load. */
+     (script.js), so the browser bars hiding/showing never resize anything.
+     The landing area is exactly that tall, so the portrait's bottom edge
+     always meets the top of the next section. */
   .collage-container {
     height: 100vh;
-    height: max(var(--app-h, 100svh), 100lvh);
+    height: var(--app-h, 100svh);
   }
 
   .thumbs-wrapper {
