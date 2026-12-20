@@ -779,26 +779,25 @@ img { display: block; max-width: 100%; }
   }
 
   .project-thumb {
-    gap: calc(6px * var(--thumb-scale, 1));
+    gap: 6px;
     touch-action: none;           /* a swipe on a thumbnail drags it, not the page */
     -webkit-touch-callout: none;  /* no long-press image menu on iOS */
     -webkit-user-select: none;
     user-select: none;
   }
 
-  /* --thumb-scale is set by script.js: below 1 on phones shorter than 844px */
   .thumb-img-wrap {
-    width: calc(76px * var(--thumb-scale, 1));
-    height: calc(76px * var(--thumb-scale, 1));
+    width: 76px;
+    height: 76px;
   }
 
   .thumb-label {
-    font-size: calc(9px * var(--thumb-scale, 1));
+    font-size: 9px;
     letter-spacing: 0.16em;
     line-height: 1.35;
     white-space: normal;
     text-align: center;
-    max-width: calc(112px * var(--thumb-scale, 1));
+    max-width: 112px;
   }
 
   .thumb-new {

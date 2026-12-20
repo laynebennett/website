@@ -108,14 +108,8 @@ async function initCollage() {
   S.stage = stageSize();
 
   if (S.mode !== 'grid') {
-    // Position thumbnails without starting their reveal.
     positionThumbs(thumbs);
-
-    // Wait until all thumbnail images are ready.
-    await waitForThumbnailImages(thumbs);
-
-    // Start the staggered fade-in.
-    positionThumbs(thumbs, true);
+    revealThumbs(thumbs);
   }
 
   if (!floatRunning && !EDIT_MODE) {
@@ -125,25 +119,33 @@ async function initCollage() {
 }
 
 
-async function waitForThumbnailImages(thumbs) {
-  const images = [...thumbs].flatMap(thumb =>
-    [...thumb.querySelectorAll('img')]
-  );
+/* Resolves when an image has loaded (or failed) and is decoded */
+async function imageReady(img) {
+  if (!img) return;
+  if (!img.complete) {
+    await new Promise(resolve => {
+      img.addEventListener('load', resolve, { once: true });
+      img.addEventListener('error', resolve, { once: true });
+    });
+  }
+  if (img.naturalWidth > 0 && img.decode) await img.decode().catch(() => {});
+}
 
-  await Promise.all(images.map(async img => {
-    // Wait for the image to finish loading.
-    if (!img.complete) {
-      await new Promise(resolve => {
-        img.addEventListener('load', resolve, { once: true });
-        img.addEventListener('error', resolve, { once: true });
-      });
-    }
-
-    // Wait for decoding where supported.
-    if (img.naturalWidth > 0 && img.decode) {
-      await img.decode().catch(() => {});
-    }
-  }));
+/* Fade thumbnails in along the sweep. Each one appears at its turn in the
+   sweep or as soon as its own image is ready, whichever is later, so one slow
+   image never holds back the rest. */
+function revealThumbs(thumbs) {
+  const order = revealOrder(thumbs);
+  const start = performance.now();
+  thumbs.forEach(thumb => {
+    const due = start + 160 + order.get(thumb) * 100;
+    imageReady(thumb.querySelector('img')).then(() => {
+      setTimeout(() => {
+        thumb.style.transition = 'opacity 0.9s cubic-bezier(0.23,1,0.32,1)';
+        thumb.style.opacity = '1';
+      }, Math.max(0, due - performance.now()));
+    });
+  });
 }
 
 /*
@@ -173,16 +175,6 @@ function revealOrder(thumbs) {
 function positionThumbs(thumbs, reveal = false) {
   const mode = layoutMode();
   if (mode === 'grid') return;
-
-  // Phones shorter than the 844px design squeeze the rows together, so shrink
-  // the thumbnails to match. Normal phones (down to ~765px tall) shrink in step
-  // with the squeeze; shorter ones (iPhone SE) shrink faster, down to 70%.
-  let shrink = 1;
-  if (mode === 'phone') {
-    const sy = Math.min(1, phoneScale().sy);
-    shrink = sy >= 0.9 ? sy : Math.max(0.7, 3 * sy - 1.8);
-  }
-  document.documentElement.style.setProperty('--thumb-scale', shrink);
 
   thumbs.forEach(thumb => {
     const h = thumb._home[mode];
